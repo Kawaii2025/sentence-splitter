@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>文章句子拆分工具</title>
+    <!-- 引入Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入Font Awesome -->
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    
+    <!-- 配置Tailwind自定义颜色和字体 -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#3B82F6',
+                        secondary: '#6366F1',
+                        neutral: '#F3F4F6',
+                        dark: '#1F2937'
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    },
+                }
+            }
+        }
+    </script>
+    
+    <!-- 自定义工具类 -->
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .content-auto {
+                content-visibility: auto;
+            }
+            .text-shadow {
+                text-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            }
+            .transition-custom {
+                transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            }
+        }
+        
+        /* 自定义输入框焦点样式 */
+        input:focus, textarea:focus {
+            outline: none !important;
+            box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.3) !important;
+            border-color: #3B82F6 !important;
+        }
+    </style>
+</head>
+<body class="bg-gray-50 font-sans text-dark">
+    <div class="container mx-auto px-4 py-8 max-w-5xl">
+        <!-- 页面标题 -->
+        <header class="mb-10 text-center">
+            <h1 class="text-[clamp(2rem,5vw,3rem)] font-bold text-primary mb-2 text-shadow">文章句子拆分工具</h1>
+            <p class="text-gray-600 text-lg">输入文章内容，系统将自动拆分句子并为每个句子提供输入框</p>
+        </header>
+        
+        <!-- 主内容区 -->
+        <main class="space-y-8">
+            <!-- 输入区域 -->
+            <section class="bg-white rounded-xl shadow-lg p-6 transition-custom hover:shadow-xl">
+                <div class="flex flex-col md:flex-row gap-4">
+                    <div class="flex-1">
+                        <label for="article-input" class="block text-sm font-medium text-gray-700 mb-2">输入文章内容：</label>
+                        <textarea 
+                            id="article-input" 
+                            class="w-full h-40 p-4 border border-gray-300 rounded-lg transition-custom resize-none"
+                            placeholder="请输入或粘贴文章内容..."
+                        ></textarea>
+                    </div>
+                    <div class="md:w-40 flex flex-col justify-end">
+                        <button 
+                            id="split-btn" 
+                            class="bg-primary hover:bg-primary/90 text-white font-medium py-3 px-6 rounded-lg transition-custom transform hover:scale-105 flex items-center justify-center gap-2"
+                        >
+                            <i class="fa fa-scissors"></i>
+                            <span>拆分句子</span>
+                        </button>
+                        <button 
+                            id="clear-btn" 
+                            class="mt-3 bg-gray-200 hover:bg-gray-300 text-gray-700 font-medium py-2 px-6 rounded-lg transition-custom"
+                        >
+                            <i class="fa fa-trash"></i> 清空
+                        </button>
+                    </div>
+                </div>
+            </section>
+            
+            <!-- 结果显示区域 -->
+            <section id="result-section" class="hidden">
+                <div class="bg-white rounded-xl shadow-lg p-6 transition-custom">
+                    <h2 class="text-xl font-bold text-gray-800 mb-6 flex items-center">
+                        <i class="fa fa-list-alt text-primary mr-2"></i>
+                        拆分结果
+                    </h2>
+                    <div id="sentences-container" class="space-y-6">
+                        <!-- 句子和对应的输入框将在这里动态生成 -->
+                    </div>
+                </div>
+            </section>
+        </main>
+        
+        <!-- 页脚 -->
+        <footer class="mt-16 text-center text-gray-500 text-sm">
+            <p>句子拆分工具 &copy; 2023</p>
+        </footer>
+    </div>
+    
+    <script>
+        // 获取DOM元素
+        const articleInput = document.getElementById('article-input');
+        const splitBtn = document.getElementById('split-btn');
+        const clearBtn = document.getElementById('clear-btn');
+        const resultSection = document.getElementById('result-section');
+        const sentencesContainer = document.getElementById('sentences-container');
+        
+        // 拆分句子的函数（处理中文和英文标点）
+        function splitIntoSentences(text) {
+            // 处理中文标点和英文标点
+            const sentenceEndings = /([。！？；.!?;])/g;
+            // 在标点后添加分隔符
+            let markedText = text.replace(sentenceEndings, '$1|');
+            // 按分隔符拆分并过滤空字符串
+            let sentences = markedText.split('|').filter(sentence => 
+                sentence.trim().length > 0
+            );
+            // 去除每个句子前后的空白
+            return sentences.map(sentence => sentence.trim());
+        }
+        
+        // 显示拆分结果
+        function displaySentences(sentences) {
+            // 清空容器
+            sentencesContainer.innerHTML = '';
+            
+            // 为每个句子创建元素
+            sentences.forEach((sentence, index) => {
+                const sentenceDiv = document.createElement('div');
+                sentenceDiv.className = 'sentence-item p-4 border border-gray-100 rounded-lg bg-neutral/50 transition-custom hover:shadow-md';
+                sentenceDiv.innerHTML = `
+                    <div class="flex items-start mb-3">
+                        <span class="flex-shrink-0 w-6 h-6 rounded-full bg-primary text-white flex items-center justify-center text-sm font-medium mr-3 mt-0.5">${index + 1}</span>
+                        <p class="text-gray-800">${sentence}</p>
+                    </div>
+                    <div class="ml-9">
+                        <label for="input-${index}" class="block text-sm font-medium text-gray-700 mb-1">输入内容 #${index + 1}：</label>
+                        <input 
+                            type="text" 
+                            id="input-${index}" 
+                            class="w-full p-3 border border-gray-300 rounded-lg transition-custom"
+                            placeholder="请输入..."
+                        >
+                    </div>
+                `;
+                
+                // 添加淡入动画
+                sentenceDiv.style.opacity = '0';
+                sentenceDiv.style.transform = 'translateY(10px)';
+                sentencesContainer.appendChild(sentenceDiv);
+                
+                // 触发重排后设置动画
+                setTimeout(() => {
+                    sentenceDiv.style.transition = 'opacity 0.3s ease, transform 0.3s ease';
+                    sentenceDiv.style.opacity = '1';
+                    sentenceDiv.style.transform = 'translateY(0)';
+                }, 50 * index);
+            });
+            
+            // 显示结果区域
+            resultSection.classList.remove('hidden');
+            // 平滑滚动到结果区域
+            resultSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+        
+        // 事件监听：拆分按钮
+        splitBtn.addEventListener('click', () => {
+            const text = articleInput.value.trim();
+            if (text === '') {
+                // 显示提示动画
+                articleInput.classList.add('border-red-500');
+                articleInput.classList.add('animate-pulse');
+                setTimeout(() => {
+                    articleInput.classList.remove('border-red-500');
+                    articleInput.classList.remove('animate-pulse');
+                }, 1000);
+                return;
+            }
+            
+            // 拆分句子并显示
+            const sentences = splitIntoSentences(text);
+            displaySentences(sentences);
+        });
+        
+        // 事件监听：清空按钮
+        clearBtn.addEventListener('click', () => {
+            articleInput.value = '';
+            resultSection.classList.add('hidden');
+            sentencesContainer.innerHTML = '';
+            articleInput.focus();
+        });
+        
+        // 支持按Enter键提交（Shift+Enter换行）
+        articleInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                splitBtn.click();
+            }
+        });
+        
+        // 初始聚焦输入框
+        articleInput.focus();
+    </script>
+</body>
+</html>
+    
